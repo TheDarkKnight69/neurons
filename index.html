@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEURONS — The Electric Brain</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a0f;
+    --surface: #0a1520;
+    --accent: #00e5ff;
+    --accent2: #ff6b35;
+    --accent3: #7fff7f;
+    --text: #e8f4f8;
+    --muted: #5a7a8a;
+    --border: rgba(0,229,255,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* ANIMATED BG */
+  .bg-canvas {
+    position: fixed; inset: 0; z-index: 0;
+    pointer-events: none;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 2rem;
+    background: rgba(5,10,15,0.85);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+  }
+  .nav-links {
+    display: flex; gap: 1.5rem; list-style: none;
+  }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  /* SECTIONS */
+  section {
+    position: relative; z-index: 1;
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 100px 2rem 4rem;
+  }
+
+  .container { max-width: 1100px; width: 100%; margin: 0 auto; }
+
+  /* HERO */
+  #hero {
+    text-align: center;
+    flex-direction: column;
+    gap: 2rem;
+  }
+  .hero-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    animation: fadeDown 0.8s ease both;
+  }
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(4rem, 12vw, 9rem);
+    line-height: 0.9;
+    color: var(--text);
+    animation: fadeDown 0.8s 0.15s ease both;
+  }
+  .hero-title span { color: var(--accent); font-style: italic; }
+  .hero-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+    max-width: 500px;
+    line-height: 2;
+    animation: fadeDown 0.8s 0.3s ease both;
+  }
+  .hero-stats {
+    display: flex; gap: 3rem; justify-content: center;
+    animation: fadeDown 0.8s 0.45s ease both;
+    flex-wrap: wrap;
+  }
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.5rem;
+    color: var(--accent);
+    display: block;
+  }
+  .stat-label { font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  /* NEURON DIAGRAM */
+  #anatomy { background: linear-gradient(180deg, var(--bg) 0%, #051015 100%); }
+  .anatomy-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: center;
+  }
+  .anatomy-diagram {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    max-width: 480px;
+  }
+  #neuron-svg { width: 100%; height: 100%; }
+
+  .anatomy-parts { display: flex; flex-direction: column; gap: 1.2rem; }
+  .part-card {
+    border: 1px solid var(--border);
+    padding: 1.2rem 1.5rem;
+    background: rgba(0,229,255,0.03);
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .part-card::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+    transform: scaleY(0);
+    transition: transform 0.3s;
+  }
+  .part-card:hover, .part-card.active {
+    background: rgba(0,229,255,0.08);
+    border-color: rgba(0,229,255,0.4);
+  }
+  .part-card:hover::before, .part-card.active::before { transform: scaleY(1); }
+  .part-name {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.4rem;
+  }
+  .part-desc { font-size: 0.72rem; color: var(--muted); line-height: 1.8; }
+
+  /* SIGNAL SECTION */
+  #signal { background: var(--bg); }
+  .signal-content { text-align: center; }
+  .section-label {
+    font-size: 0.65rem; letter-spacing: 0.3em;
+    color: var(--accent2); text-transform: uppercase; margin-bottom: 1rem;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    margin-bottom: 1.5rem;
+    line-height: 1.1;
+  }
+  .section-body {
+    font-size: 0.75rem; line-height: 2.2;
+    color: var(--muted); max-width: 700px; margin: 0 auto 2rem;
+  }
+
+  .signal-strip {
+    width: 100%; height: 120px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+  #signal-canvas { width: 100%; height: 100%; display: block; }
+
+  .signal-phases {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-top: 2rem;
+  }
+  .phase-card {
+    padding: 1.5rem;
+    border: 1px solid var(--border);
+    background: rgba(255,107,53,0.04);
+    transition: all 0.3s;
+    text-align: left;
+  }
+  .phase-card:hover { background: rgba(255,107,53,0.1); border-color: var(--accent2); }
+  .phase-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem; color: var(--accent2); display: block; margin-bottom: 0.5rem;
+  }
+  .phase-name { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .phase-info { font-size: 0.68rem; color: var(--muted); line-height: 1.8; }
+
+  /* TYPES SECTION */
+  #types { background: linear-gradient(180deg, #051015 0%, var(--bg) 100%); }
+  .types-header { margin-bottom: 3rem; }
+  .types-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+  .type-card {
+    border: 1px solid var(--border);
+    padding: 2rem;
+    background: rgba(127,255,127,0.02);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+  }
+  .type-card::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent3), transparent);
+    transform: scaleX(0); transform-origin: left;
+    transition: transform 0.4s;
+  }
+  .type-card:hover { background: rgba(127,255,127,0.06); border-color: rgba(127,255,127,0.3); }
+  .type-card:hover::after { transform: scaleX(1); }
+  .type-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+  .type-name { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent3); margin-bottom: 0.5rem; }
+  .type-title { font-family: 'Playfair Display', serif; font-size: 1.3rem; margin-bottom: 1rem; }
+  .type-desc { font-size: 0.7rem; color: var(--muted); line-height: 1.9; }
+
+  /* SYNAPSES */
+  #synapses { background: var(--bg); }
+  .synapse-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: start; }
+  .synapse-visual {
+    position: sticky; top: 120px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2rem;
+    text-align: center;
+  }
+  #synapse-canvas { width: 100%; height: 280px; display: block; }
+  .synapse-info { display: flex; flex-direction: column; gap: 1.5rem; }
+  .info-block {
+    border-left: 2px solid var(--accent);
+    padding-left: 1.5rem;
+  }
+  .info-title { font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.5rem; }
+  .info-text { font-size: 0.72rem; color: var(--muted); line-height: 1.9; }
+
+  /* QUIZ */
+  #quiz { background: linear-gradient(180deg, var(--bg) 0%, #051015 100%); }
+  .quiz-box {
+    max-width: 700px; margin: 0 auto;
+    border: 1px solid var(--border);
+    padding: 3rem;
+    background: var(--surface);
+  }
+  .quiz-q { font-family: 'Playfair Display', serif; font-size: 1.5rem; margin-bottom: 2rem; line-height: 1.4; }
+  .quiz-options { display: flex; flex-direction: column; gap: 0.8rem; margin-bottom: 2rem; }
+  .quiz-opt {
+    padding: 1rem 1.5rem;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+  .quiz-opt:hover { border-color: var(--accent); background: rgba(0,229,255,0.05); }
+  .quiz-opt.correct { border-color: var(--accent3); background: rgba(127,255,127,0.1); color: var(--accent3); }
+  .quiz-opt.wrong { border-color: var(--accent2); background: rgba(255,107,53,0.1); color: var(--accent2); }
+  .quiz-feedback { font-size: 0.75rem; line-height: 1.9; color: var(--muted); min-height: 3rem; }
+  .quiz-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; }
+  .quiz-btn {
+    padding: 0.7rem 1.5rem;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .quiz-btn:hover { opacity: 0.85; }
+  .quiz-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .quiz-progress { font-size: 0.65rem; color: var(--muted); }
+
+  /* SCROLL REVEAL */
+  .reveal {
+    opacity: 0; transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--accent); }
+
+  @media (max-width: 768px) {
+    .anatomy-grid, .synapse-layout { grid-template-columns: 1fr; }
+    .types-grid { grid-template-columns: 1fr; }
+    .signal-phases { grid-template-columns: repeat(2, 1fr); }
+    .hero-stats { gap: 2rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas class="bg-canvas" id="bg-canvas"></canvas>
+
+<nav>
+  <div class="nav-logo">NEURO∙SCI</div>
+  <ul class="nav-links">
+    <li><a href="#hero" class="active">Home</a></li>
+    <li><a href="#anatomy">Anatomy</a></li>
+    <li><a href="#signal">Signal</a></li>
+    <li><a href="#types">Types</a></li>
+    <li><a href="#synapses">Synapses</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <p class="hero-label">Neuroscience · Cells of the Mind</p>
+  <h1 class="hero-title">NEU<span>RON</span>S</h1>
+  <p class="hero-sub">The fundamental units of the nervous system — electric messengers that wire every thought, sensation, and movement.</p>
+  <div class="hero-stats">
+    <div class="stat"><span class="stat-num">86B</span><span class="stat-label">Neurons in the Brain</span></div>
+    <div class="stat"><span class="stat-num">120m/s</span><span class="stat-label">Max Signal Speed</span></div>
+    <div class="stat"><span class="stat-num">100T</span><span class="stat-label">Synaptic Connections</span></div>
+    <div class="stat"><span class="stat-num">−70mV</span><span class="stat-label">Resting Potential</span></div>
+  </div>
+</section>
+
+<!-- ANATOMY -->
+<section id="anatomy">
+  <div class="container">
+    <div class="anatomy-grid">
+      <div class="anatomy-diagram reveal">
+        <svg id="neuron-svg" viewBox="0 0 480 480" xmlns="http://www.w3.org/2000/svg">
+          <!-- Dendrites -->
+          <g id="dendrites" stroke="#00e5ff" stroke-width="2" fill="none" opacity="0.7">
+            <path d="M 240 180 Q 150 120 90 60" />
+            <path d="M 240 180 Q 170 100 130 40" />
+            <path d="M 240 180 Q 200 110 190 50" />
+            <path d="M 240 180 Q 260 100 250 40" />
+            <path d="M 240 180 Q 300 120 340 60" />
+            <path d="M 240 180 Q 320 110 370 50" />
+            <!-- branch tips -->
+            <circle cx="90" cy="60" r="5" fill="#00e5ff"/>
+            <circle cx="130" cy="40" r="5" fill="#00e5ff"/>
+            <circle cx="190" cy="50" r="5" fill="#00e5ff"/>
+            <circle cx="250" cy="40" r="5" fill="#00e5ff"/>
+            <circle cx="340" cy="60" r="5" fill="#00e5ff"/>
+            <circle cx="370" cy="50" r="5" fill="#00e5ff"/>
+          </g>
+          <!-- Cell Body (Soma) -->
+          <ellipse id="soma" cx="240" cy="230" rx="55" ry="50" fill="rgba(0,229,255,0.1)" stroke="#00e5ff" stroke-width="2.5"/>
+          <!-- Nucleus -->
+          <circle cx="240" cy="230" r="22" fill="rgba(0,229,255,0.2)" stroke="#00e5ff" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <!-- Axon Hillock -->
+          <path d="M 240 280 Q 250 310 245 340" stroke="#ff6b35" stroke-width="3" fill="none"/>
+          <!-- Axon -->
+          <path id="axon" d="M 245 340 Q 255 370 250 400 Q 248 420 252 440" stroke="#ff6b35" stroke-width="3" fill="none"/>
+          <!-- Myelin Sheaths -->
+          <g id="myelin" fill="rgba(255,107,53,0.15)" stroke="#ff6b35" stroke-width="1">
+            <ellipse cx="248" cy="358" rx="14" ry="22" transform="rotate(-5 248 358)"/>
+            <ellipse cx="251" cy="400" rx="14" ry="22" transform="rotate(-3 251 400)"/>
+          </g>
+          <!-- Node of Ranvier labels -->
+          <circle cx="248" cy="378" r="3" fill="#7fff7f"/>
+          <circle cx="248" cy="422" r="3" fill="#7fff7f"/>
+          <!-- Axon Terminal -->
+          <g id="terminals">
+            <path d="M 252 440 Q 220 460 200 470" stroke="#ff6b35" stroke-width="2" fill="none"/>
+            <path d="M 252 440 Q 252 462 248 472" stroke="#ff6b35" stroke-width="2" fill="none"/>
+            <path d="M 252 440 Q 275 462 288 472" stroke="#ff6b35" stroke-width="2" fill="none"/>
+            <circle cx="200" cy="470" r="7" fill="rgba(255,107,53,0.3)" stroke="#ff6b35" stroke-width="1.5"/>
+            <circle cx="248" cy="472" r="7" fill="rgba(255,107,53,0.3)" stroke="#ff6b35" stroke-width="1.5"/>
+            <circle cx="288" cy="472" r="7" fill="rgba(255,107,53,0.3)" stroke="#ff6b35" stroke-width="1.5"/>
+          </g>
+          <!-- Labels -->
+          <text x="55" y="120" fill="#00e5ff" font-size="11" font-family="Space Mono" opacity="0.8">Dendrites</text>
+          <text x="290" y="235" fill="#00e5ff" font-size="11" font-family="Space Mono" opacity="0.8">Soma</text>
+          <text x="262" y="292" fill="#ff6b35" font-size="10" font-family="Space Mono" opacity="0.8">Axon Hillock</text>
+          <text x="268" y="380" fill="#ff6b35" font-size="11" font-family="Space Mono" opacity="0.8">Axon</text>
+          <text x="265" y="378" fill="#ff6b35" font-size="0" font-family="Space Mono"/>
+          <text x="258" y="358" fill="#ff6b35" font-size="10" font-family="Space Mono" opacity="0.6">Myelin</text>
+          <text x="158" y="375" fill="#7fff7f" font-size="9" font-family="Space Mono" opacity="0.8">Node of</text>
+          <text x="152" y="386" fill="#7fff7f" font-size="9" font-family="Space Mono" opacity="0.8">Ranvier</text>
+          <text x="295" y="466" fill="#ff6b35" font-size="10" font-family="Space Mono" opacity="0.8">Terminals</text>
+        </svg>
+      </div>
+      <div class="anatomy-parts reveal">
+        <h2 class="section-title" style="font-size:2.2rem; margin-bottom:1.5rem;">Parts of a<br><em>Neuron</em></h2>
+        <div class="part-card active" data-part="dendrites">
+          <p class="part-name">Dendrites</p>
+          <p class="part-desc">Branching extensions that receive incoming signals from other neurons or sensory receptors. Their large surface area maximizes signal reception. Typically thousands per neuron.</p>
+        </div>
+        <div class="part-card" data-part="soma">
+          <p class="part-name">Cell Body (Soma)</p>
+          <p class="part-desc">The metabolic center containing the nucleus with DNA. Integrates all incoming signals and determines whether to fire an action potential. Houses mitochondria and ribosomes.</p>
+        </div>
+        <div class="part-card" data-part="axon">
+          <p class="part-name">Axon & Myelin Sheath</p>
+          <p class="part-desc">The long projection that transmits electrical impulses away from the soma. Wrapped in myelin — a fatty insulating layer produced by glial cells that dramatically increases conduction speed via saltatory conduction.</p>
+        </div>
+        <div class="part-card" data-part="terminal">
+          <p class="part-name">Axon Terminals</p>
+          <p class="part-desc">Bulb-like endings that release neurotransmitters into the synaptic cleft. Each terminal contains vesicles packed with chemical messengers ready for release upon signal arrival.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ACTION POTENTIAL -->
+<section id="signal">
+  <div class="container">
+    <div class="signal-content reveal">
+      <p class="section-label">Electrical Signaling</p>
+      <h2 class="section-title">The Action<br><em>Potential</em></h2>
+      <p class="section-body">When a neuron receives sufficient stimulation, it fires an all-or-nothing electrical spike called an action potential. This signal travels the entire length of the axon without weakening — a feat of biological engineering.</p>
+      <div class="signal-strip">
+        <canvas id="signal-canvas"></canvas>
+      </div>
+      <p style="font-size:0.65rem; color: var(--muted); margin-bottom:2rem; text-align:left;">↑ Live action potential waveform simulation — observe depolarization, repolarization, and the refractory period</p>
+      <div class="signal-phases">
+        <div class="phase-card">
+          <span class="phase-num">01</span>
+          <p class="phase-name">Resting State</p>
+          <p class="phase-info">Membrane potential sits at −70mV. Na⁺/K⁺ pumps maintain ion gradients: high Na⁺ outside, high K⁺ inside. Cell is polarized and ready.</p>
+        </div>
+        <div class="phase-card">
+          <span class="phase-num">02</span>
+          <p class="phase-name">Depolarization</p>
+          <p class="phase-info">Stimulus exceeds −55mV threshold. Voltage-gated Na⁺ channels burst open, flooding Na⁺ inward. Potential shoots to +40mV in milliseconds.</p>
+        </div>
+        <div class="phase-card">
+          <span class="phase-num">03</span>
+          <p class="phase-name">Repolarization</p>
+          <p class="phase-info">Na⁺ channels inactivate. K⁺ channels open, letting K⁺ rush out. Membrane rapidly returns toward −70mV restoring negative charge.</p>
+        </div>
+        <div class="phase-card">
+          <span class="phase-num">04</span>
+          <p class="phase-name">Refractory Period</p>
+          <p class="phase-info">Brief hyperpolarization below −70mV (~−90mV) makes the cell temporarily unable to fire again. Ensures one-directional signal propagation.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TYPES -->
+<section id="types">
+  <div class="container">
+    <div class="types-header reveal">
+      <p class="section-label" style="color: var(--accent3)">Classification</p>
+      <h2 class="section-title">Types of<br><em>Neurons</em></h2>
+    </div>
+    <div class="types-grid">
+      <div class="type-card reveal">
+        <div class="type-icon">👁️</div>
+        <p class="type-name">Sensory</p>
+        <h3 class="type-title">Afferent Neurons</h3>
+        <p class="type-desc">Convert external stimuli — light, sound, touch, taste, smell — into electrical signals and relay them toward the CNS. Pseudounipolar in structure. Located in dorsal root ganglia. Example: photoreceptors in the retina.</p>
+      </div>
+      <div class="type-card reveal">
+        <div class="type-icon">⚡</div>
+        <p class="type-name">Interneurons</p>
+        <h3 class="type-title">Association Neurons</h3>
+        <p class="type-desc">Found exclusively within the CNS, these connect sensory and motor pathways. They are the most numerous neuron type (~99% of all neurons). Critical for reflexes, learning, and complex cognition. Multipolar and highly branched.</p>
+      </div>
+      <div class="type-card reveal">
+        <div class="type-icon">💪</div>
+        <p class="type-name">Motor</p>
+        <h3 class="type-title">Efferent Neurons</h3>
+        <p class="type-desc">Carry commands from the CNS to muscles and glands, producing movement and secretion. Upper motor neurons originate in the cortex; lower motor neurons connect directly to effectors. Damage causes paralysis.</p>
+      </div>
+      <div class="type-card reveal">
+        <div class="type-icon">🔺</div>
+        <p class="type-name">Morphology</p>
+        <h3 class="type-title">Multipolar</h3>
+        <p class="type-desc">Most common type — one axon and many dendrites. Includes motor neurons and most interneurons. The classic textbook neuron shape. Allows integration of thousands of inputs simultaneously.</p>
+      </div>
+      <div class="type-card reveal">
+        <div class="type-icon">🔹</div>
+        <p class="type-name">Morphology</p>
+        <h3 class="type-title">Bipolar</h3>
+        <p class="type-desc">Two processes extend from the soma — one axon and one dendrite. Found in specialized sensory organs: retina (bipolar cells), olfactory epithelium, and inner ear. Streamlined for rapid, direct signal relay.</p>
+      </div>
+      <div class="type-card reveal">
+        <div class="type-icon">◻️</div>
+        <p class="type-name">Morphology</p>
+        <h3 class="type-title">Unipolar / Pseudo</h3>
+        <p class="type-desc">A single process splits into two branches — one peripheral (sensory receptor), one central (CNS). Common in somatic sensory neurons. "Pseudo" because developmentally bipolar but fused. Efficient long-distance sensory relay.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SYNAPSES -->
+<section id="synapses">
+  <div class="container">
+    <div class="synapse-layout">
+      <div class="reveal">
+        <p class="section-label">Communication</p>
+        <h2 class="section-title" style="margin-bottom:2rem;">Synaptic<br><em>Transmission</em></h2>
+        <div class="synapse-info">
+          <div class="info-block">
+            <p class="info-title">The Synaptic Cleft</p>
+            <p class="info-text">A 20–40 nm gap between the presynaptic terminal and postsynaptic membrane. Neurotransmitters diffuse across in under a millisecond. This tiny space is where chemical communication occurs.</p>
+          </div>
+          <div class="info-block">
+            <p class="info-title">Excitatory vs Inhibitory</p>
+            <p class="info-text">Glutamate is the main excitatory neurotransmitter — it depolarizes the postsynaptic cell (EPSP). GABA is the chief inhibitory one — it hyperpolarizes the cell (IPSP). The balance determines whether a neuron fires. Imbalances cause epilepsy and anxiety disorders.</p>
+          </div>
+          <div class="info-block">
+            <p class="info-title">Key Neurotransmitters</p>
+            <p class="info-text">Dopamine: reward and motor control · Serotonin: mood, appetite, sleep · Acetylcholine: muscle activation and memory · Norepinephrine: arousal and stress response · Endorphins: pain modulation and euphoria.</p>
+          </div>
+          <div class="info-block">
+            <p class="info-title">Plasticity: LTP & LTD</p>
+            <p class="info-text">Long-Term Potentiation (LTP) strengthens synapses with repeated use — the cellular basis of learning and memory. Long-Term Depression (LTD) weakens them. "Neurons that fire together, wire together" — Hebb's rule (1949).</p>
+          </div>
+          <div class="info-block">
+            <p class="info-title">Neurological Disorders</p>
+            <p class="info-text">Alzheimer's: loss of cholinergic neurons and synapses · Parkinson's: dopaminergic neuron death in the substantia nigra · Depression: dysregulation of serotonin/dopamine circuits · Schizophrenia: excess dopamine in mesolimbic pathways.</p>
+          </div>
+        </div>
+      </div>
+      <div class="reveal" style="position: sticky; top: 120px;">
+        <div class="synapse-visual">
+          <p style="font-size:0.65rem; color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:1rem;">Live Synapse Animation</p>
+          <canvas id="synapse-canvas"></canvas>
+          <p style="font-size:0.65rem; color:var(--muted); margin-top:1rem;">Neurotransmitter vesicles releasing into the synaptic cleft</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="container">
+    <div class="reveal">
+      <p class="section-label" style="text-align:center; color:var(--accent)">Test Your Knowledge</p>
+      <h2 class="section-title" style="text-align:center; margin-bottom:2rem;">Neuron <em>Quiz</em></h2>
+      <div class="quiz-box">
+        <p class="quiz-q" id="quiz-q"></p>
+        <div class="quiz-options" id="quiz-opts"></div>
+        <p class="quiz-feedback" id="quiz-feedback"></p>
+        <div class="quiz-nav">
+          <p class="quiz-progress" id="quiz-prog"></p>
+          <button class="quiz-btn" id="quiz-next" disabled>Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+// =================== BG PARTICLE NETWORK ===================
+const bgCanvas = document.getElementById('bg-canvas');
+const bgCtx = bgCanvas.getContext('2d');
+let W, H, particles = [];
+
+function resize() {
+  W = bgCanvas.width = window.innerWidth;
+  H = bgCanvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+function createParticles() {
+  particles = [];
+  const N = Math.floor(W * H / 18000);
+  for(let i = 0; i < N; i++) {
+    particles.push({
+      x: Math.random() * W, y: Math.random() * H,
+      vx: (Math.random()-0.5)*0.3, vy: (Math.random()-0.5)*0.3,
+      r: Math.random()*2+1
+    });
+  }
+}
+createParticles();
+window.addEventListener('resize', createParticles);
+
+function drawBg() {
+  bgCtx.clearRect(0,0,W,H);
+  // move
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if(p.x < 0) p.x = W; if(p.x > W) p.x = 0;
+    if(p.y < 0) p.y = H; if(p.y > H) p.y = 0;
+  });
+  // draw connections
+  for(let i = 0; i < particles.length; i++) {
+    for(let j = i+1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const d = Math.sqrt(dx*dx+dy*dy);
+      if(d < 120) {
+        bgCtx.strokeStyle = `rgba(0,229,255,${0.06*(1-d/120)})`;
+        bgCtx.lineWidth = 0.5;
+        bgCtx.beginPath();
+        bgCtx.moveTo(particles[i].x, particles[i].y);
+        bgCtx.lineTo(particles[j].x, particles[j].y);
+        bgCtx.stroke();
+      }
+    }
+    bgCtx.fillStyle = 'rgba(0,229,255,0.25)';
+    bgCtx.beginPath();
+    bgCtx.arc(particles[i].x, particles[i].y, particles[i].r, 0, Math.PI*2);
+    bgCtx.fill();
+  }
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+// =================== ACTION POTENTIAL SIGNAL ===================
+const sigCanvas = document.getElementById('signal-canvas');
+const sigCtx = sigCanvas.getContext('2d');
+let sigT = 0;
+
+function resizeSig() {
+  sigCanvas.width = sigCanvas.parentElement.clientWidth;
+  sigCanvas.height = 120;
+}
+resizeSig();
+window.addEventListener('resize', resizeSig);
+
+function actionPotential(x) {
+  // Hodgkin-Huxley inspired approximate waveform
+  const phase = ((x % 200) / 200) * Math.PI * 2;
+  const base = -0.7;
+  if(phase < 0.3) return base;
+  if(phase < 0.9) {
+    const t = (phase-0.3)/0.6;
+    return base + 1.1 * Math.sin(t * Math.PI);
+  }
+  if(phase < 1.4) {
+    const t = (phase-0.9)/0.5;
+    return base - 0.2*Math.sin(t*Math.PI);
+  }
+  return base;
+}
+
+function drawSignal() {
+  const W = sigCanvas.width, H = sigCanvas.height;
+  sigCtx.clearRect(0,0,W,H);
+  // grid lines
+  sigCtx.strokeStyle = 'rgba(0,229,255,0.08)';
+  sigCtx.lineWidth = 1;
+  for(let y=0; y<H; y+=30) {
+    sigCtx.beginPath(); sigCtx.moveTo(0,y); sigCtx.lineTo(W,y); sigCtx.stroke();
+  }
+  // zero line
+  sigCtx.strokeStyle = 'rgba(0,229,255,0.2)'; sigCtx.lineWidth=1;
+  sigCtx.beginPath(); sigCtx.moveTo(0,H*0.65); sigCtx.lineTo(W,H*0.65); sigCtx.stroke();
+  // labels
+  sigCtx.fillStyle='rgba(0,229,255,0.5)'; sigCtx.font='9px Space Mono';
+  sigCtx.fillText('+40mV', 4, 14);
+  sigCtx.fillText('−70mV', 4, H-8);
+
+  // signal wave
+  sigCtx.beginPath();
+  sigCtx.strokeStyle = '#00e5ff';
+  sigCtx.lineWidth = 2;
+  sigCtx.shadowColor = '#00e5ff';
+  sigCtx.shadowBlur = 6;
+  for(let px=0; px<W; px++) {
+    const v = actionPotential(px + sigT);
+    const py = H*0.65 - v * H * 0.38;
+    px === 0 ? sigCtx.moveTo(px,py) : sigCtx.lineTo(px,py);
+  }
+  sigCtx.stroke();
+  sigCtx.shadowBlur = 0;
+  sigT += 1.2;
+  requestAnimationFrame(drawSignal);
+}
+drawSignal();
+
+// =================== SYNAPSE ANIMATION ===================
+const synCanvas = document.getElementById('synapse-canvas');
+const synCtx = synCanvas.getContext('2d');
+synCanvas.width = synCanvas.parentElement ? synCanvas.parentElement.clientWidth - 64 : 320;
+synCanvas.height = 280;
+
+const vesicles = Array.from({length:12}, (_, i) => ({
+  x: 90 + (i%4)*25,
+  y: 60 + Math.floor(i/4)*25,
+  r: 6, vy: 0, released: false,
+  delay: Math.random()*120
+}));
+
+let synT = 0;
+function drawSynapse() {
+  const W2 = synCanvas.width, H2 = synCanvas.height;
+  synCtx.clearRect(0,0,W2,H2);
+
+  // Presynaptic terminal
+  synCtx.fillStyle = 'rgba(255,107,53,0.08)';
+  synCtx.strokeStyle = '#ff6b35';
+  synCtx.lineWidth = 1.5;
+  synCtx.beginPath();
+  synCtx.roundRect ? synCtx.roundRect(W2/2-80,10,160,120,8) : synCtx.rect(W2/2-80,10,160,120);
+  synCtx.fill(); synCtx.stroke();
+  synCtx.fillStyle='rgba(255,107,53,0.6)';
+  synCtx.font='9px Space Mono';
+  synCtx.fillText('Presynaptic Terminal', W2/2-58, 26);
+
+  // Synaptic cleft
+  synCtx.fillStyle='rgba(127,255,127,0.04)';
+  synCtx.fillRect(W2/2-80,130,160,20);
+  synCtx.strokeStyle='rgba(127,255,127,0.3)'; synCtx.lineWidth=1;
+  synCtx.strokeRect(W2/2-80,130,160,20);
+  synCtx.fillStyle='rgba(127,255,127,0.5)'; synCtx.font='8px Space Mono';
+  synCtx.fillText('Synaptic Cleft (~20nm)', W2/2-55,143);
+
+  // Postsynaptic membrane
+  synCtx.fillStyle='rgba(0,229,255,0.08)';
+  synCtx.strokeStyle='#00e5ff'; synCtx.lineWidth=1.5;
+  synCtx.beginPath();
+  synCtx.roundRect ? synCtx.roundRect(W2/2-80,150,160,100,8) : synCtx.rect(W2/2-80,150,160,100);
+  synCtx.fill(); synCtx.stroke();
+  synCtx.fillStyle='rgba(0,229,255,0.6)'; synCtx.font='9px Space Mono';
+  synCtx.fillText('Postsynaptic Neuron', W2/2-55,168);
+
+  // Receptors
+  for(let i=0; i<5; i++) {
+    const rx = W2/2-60+i*30;
+    synCtx.fillStyle='rgba(0,229,255,0.3)';
+    synCtx.strokeStyle='#00e5ff'; synCtx.lineWidth=1;
+    synCtx.beginPath();
+    synCtx.arc(rx, 155, 6, 0, Math.PI*2);
+    synCtx.fill(); synCtx.stroke();
+  }
+
+  // Vesicles
+  vesicles.forEach((v, i) => {
+    if(synT < v.delay) { /* waiting */ }
+    else if(!v.released) {
+      v.vy = 0.8;
+      v.y += v.vy;
+      if(v.y > 125) { v.released = true; v.y = 30 + Math.floor(i/4)*25 + 60; }
+    } else {
+      // reset
+      if(synT % 200 === 0) {
+        v.y = 60 + Math.floor(i/4)*25;
+        v.released = false;
+        v.delay = synT + Math.random()*60;
+      }
+    }
+
+    const alpha = v.released ? 0.3 : 1;
+    synCtx.fillStyle=`rgba(255,107,53,${alpha * 0.6})`;
+    synCtx.strokeStyle=`rgba(255,107,53,${alpha})`;
+    synCtx.lineWidth=1;
+    synCtx.beginPath();
+    synCtx.arc(W2/2 - 60 + (i%4)*30, v.y, v.r, 0, Math.PI*2);
+    synCtx.fill(); synCtx.stroke();
+  });
+
+  synT++;
+  requestAnimationFrame(drawSynapse);
+}
+drawSynapse();
+
+// =================== ANATOMY INTERACTION ===================
+document.querySelectorAll('.part-card').forEach(card => {
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.part-card').forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+  });
+});
+
+// =================== SCROLL REVEAL ===================
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.15 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// =================== NAV ACTIVE ===================
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-links a');
+const navObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if(e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const link = document.querySelector(`.nav-links a[href="#${e.target.id}"]`);
+      if(link) link.classList.add('active');
+    }
+  });
+}, { threshold: 0.5 });
+sections.forEach(s => navObserver.observe(s));
+
+// =================== QUIZ ===================
+const questions = [
+  {
+    q: "What is the resting membrane potential of a typical neuron?",
+    opts: ["−55 mV", "−70 mV", "+40 mV", "0 mV"],
+    ans: 1,
+    fb: "Correct! The resting potential is approximately −70mV, maintained by the Na⁺/K⁺-ATPase pump actively transporting 3 Na⁺ out for every 2 K⁺ in."
+  },
+  {
+    q: "Which ion rushes INTO the neuron during depolarization?",
+    opts: ["K⁺ (Potassium)", "Cl⁻ (Chloride)", "Na⁺ (Sodium)", "Ca²⁺ (Calcium)"],
+    ans: 2,
+    fb: "Correct! Voltage-gated Na⁺ channels open when the threshold (−55mV) is reached, causing rapid Na⁺ influx that drives the membrane to +40mV."
+  },
+  {
+    q: "The fatty sheath wrapping axons that speeds up conduction is called:",
+    opts: ["Astrocyte layer", "Myelin sheath", "Synaptic vesicle", "Dendritic spine"],
+    ans: 1,
+    fb: "Right! Myelin is produced by Schwann cells in the PNS and oligodendrocytes in the CNS. It increases speed from ~1m/s to 120m/s through saltatory conduction."
+  },
+  {
+    q: "What is the primary INHIBITORY neurotransmitter in the brain?",
+    opts: ["Glutamate", "Dopamine", "Acetylcholine", "GABA"],
+    ans: 3,
+    fb: "Correct! γ-Aminobutyric acid (GABA) hyperpolarizes neurons by opening Cl⁻ channels. Many anxiety medications (benzodiazepines) work by enhancing GABA activity."
+  },
+  {
+    q: "Which neuron type carries signals FROM sensory organs TO the CNS?",
+    opts: ["Motor (efferent)", "Interneuron", "Sensory (afferent)", "Glial cell"],
+    ans: 2,
+    fb: "Exactly! Afferent sensory neurons relay information from receptors to the CNS. They are typically pseudounipolar and found in the dorsal root ganglia."
+  },
+  {
+    q: "Hebb's rule — 'neurons that fire together, wire together' — describes which process?",
+    opts: ["Apoptosis", "Myelination", "Long-Term Potentiation (LTP)", "Saltatory conduction"],
+    ans: 2,
+    fb: "Correct! LTP is the synaptic strengthening that underlies learning and memory. NMDA receptors act as 'coincidence detectors' enabling this plasticity."
+  }
+];
+
+let qIdx = 0, answered = false;
+
+function renderQuiz() {
+  const q = questions[qIdx];
+  document.getElementById('quiz-q').textContent = q.q;
+  document.getElementById('quiz-feedback').textContent = '';
+  document.getElementById('quiz-next').disabled = true;
+  document.getElementById('quiz-prog').textContent = `${qIdx+1} / ${questions.length}`;
+  answered = false;
+
+  const optsEl = document.getElementById('quiz-opts');
+  optsEl.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-opt';
+    btn.textContent = opt;
+    btn.addEventListener('click', () => {
+      if(answered) return;
+      answered = true;
+      if(i === q.ans) {
+        btn.classList.add('correct');
+        document.getElementById('quiz-feedback').textContent = '✓ ' + q.fb;
+        document.getElementById('quiz-feedback').style.color = 'var(--accent3)';
+      } else {
+        btn.classList.add('wrong');
+        optsEl.children[q.ans].classList.add('correct');
+        document.getElementById('quiz-feedback').textContent = '✗ Not quite. ' + q.fb;
+        document.getElementById('quiz-feedback').style.color = 'var(--accent2)';
+      }
+      document.getElementById('quiz-next').disabled = false;
+    });
+    optsEl.appendChild(btn);
+  });
+}
+
+document.getElementById('quiz-next').addEventListener('click', () => {
+  qIdx = (qIdx + 1) % questions.length;
+  renderQuiz();
+});
+
+renderQuiz();
+</script>
+</body>
+</html>
